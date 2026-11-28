@@ -16,7 +16,7 @@
    - require `storage/handoff`, `storage/dumps`, and `storage/dp`
    - fail tracked intake DP surfaces under `storage/dp/intake/` (`DP.md`, `ADDENDUM.md`, and any legacy packet-scoped intake packets)
    - require `var/tmp`, `logs`, archive subdirectories, and required `.gitkeep` placeholders
-8. Apply filing doctrine content checks.
+8. Apply filing doctrine content checks. Retained advisory research under `opt/_research/` admits only PDF records, `SHA256SUMS` and `README.md`; other files fail. That bounded records class is excluded from markdown-only and binary prohibitions.
 9. Emit warnings for unexpected payload clutter and missing project `README.md` files.
 10. Load lane policy from `ops/etc/verification.manifest`. Each lane definition must declare:
    - `owner`
