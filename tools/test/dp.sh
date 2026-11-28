@@ -170,6 +170,12 @@ valid_fixture="${DP_TEST_ROOT_ABS}/valid-DP.md"
 write_valid_dp_fixture "$valid_fixture"
 run_expect_pass "valid explicit-path fixture" "$valid_fixture"
 
+legacy_branch_fixture="${DP_TEST_ROOT_ABS}/legacy-branch-DP.md"
+sed 's#Work Branch: agent/#Work Branch: work/#' "$valid_fixture" > "$legacy_branch_fixture"
+run_expect_fail "legacy namespace refused for active intake" "$legacy_branch_fixture"   "Work Branch must follow 'agent/<DP-ID>-YYYY-MM-DD' form"
+run_expect_pass "unchanged historical namespace retained"   "archives/surfaces/TASK-DP-OPS-0262-cc589e79.md"
+
+
 delete_load_order_fixture="${DP_TEST_ROOT_ABS}/delete-load-order-DP.md"
 cp "$valid_fixture" "$delete_load_order_fixture"
 python3 - "$delete_load_order_fixture" <<'PY'
@@ -204,7 +210,7 @@ PY
 run_expect_fail \
   "invalid work branch fixture" \
   "$work_branch_fixture" \
-  "Work Branch must follow 'agent/<DP-ID>-YYYY-MM-DD' form (PoT.md §5.1): agent/no-date-fragment"
+  "Work Branch must follow 'agent/<DP-ID>-YYYY-MM-DD' form (PoT.md §6.2.1): agent/no-date-fragment"
 
 sidecar_fixture="${DP_TEST_ROOT_ABS}/sidecar-coherence-DP.md"
 cp "$valid_fixture" "$sidecar_fixture"

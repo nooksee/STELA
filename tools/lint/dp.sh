@@ -20,9 +20,6 @@ trap 'emit_binary_leaf "lint-dp" "finish"' EXIT
 emit_binary_leaf "lint-dp" "start"
 
 CANONICAL_DP_TEMPLATE_PATH="ops/src/surfaces/dp.md.tpl"
-# Path of the surface currently being linted (set by lint_path before payload checks);
-# the retired work/ branch namespace is accepted only when this path is an archived surface.
-LINT_SOURCE_PATH=""
 CANONICAL_DP_TEMPLATE_SHA256="0b37977494196e0b5d8b485f263459d54431de20a6081ea4a80fa258467ece60"
 CANONICAL_ADDENDUM_TEMPLATE_PATH="ops/src/surfaces/addendum.md.tpl"
 CANONICAL_ADDENDUM_TEMPLATE_SHA256="3bc51a5e6eab76e353ebe571b664f70cb13b905b43c7fdb3fd8794648a7316aa"
@@ -1078,13 +1075,12 @@ check_dp_packet_coherence() {
     work_branch="$(trim "$(strip_backticks "$(extract_field_value "Required Work Branch" "$path")")")"
   fi
   if [[ -n "$work_branch" ]] && ! contains_placeholder "$work_branch"; then
-    if [[ "$work_branch" =~ ^agent/[^[:space:]]+-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-      :
-    elif [[ "$work_branch" =~ ^work/[^[:space:]]+-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] \
-      && [[ "${LINT_SOURCE_PATH:-$path}" == "${REPO_ROOT}/archives/"* || "${LINT_SOURCE_PATH:-$path}" == archives/* ]]; then
-      : # retired work/ namespace: accepted on archived surfaces only
-    else
-      fail "Work Branch must follow 'agent/<DP-ID>-YYYY-MM-DD' form (PoT.md §5.1): ${work_branch}"
+    local branch_value="$work_branch"
+    if [[ "${historical_task_record:-0}" == "1" && "$branch_value" == work/* ]]; then
+      branch_value="agent/${branch_value#work/}"
+    fi
+    if [[ ! "$branch_value" =~ ^agent/[^[:space:]]+-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+      fail "Work Branch must follow 'agent/<DP-ID>-YYYY-MM-DD' form (PoT.md §6.2.1): ${work_branch}"
     fi
   fi
 
@@ -1188,8 +1184,8 @@ check_allowlist_pointer_integrity() {
 
     if [[ "$normalized" == *"*"* || "$normalized" == *"?"* || "$normalized" == *"["* ]]; then
       case "$normalized" in
-        .github/*|tools/*|ops/*|docs/*|opt/*|projects/*|storage/*|archives/*|logs/*)
-          # Wildcard policy entries are allowed for generated artifact families and records classes.
+        .github/*|tools/*|ops/*|docs/*|storage/*|archives/*|logs/*)
+          # Wildcard policy entries are allowed for generated artifact families.
           continue
           ;;
         *)
@@ -1401,6 +1397,13 @@ lint_path() {
     return $?
   fi
 
+  # Historical records keep their original namespace; active intake stays agent-only.
+  local historical_task_record=0
+  local record_path="${source_path#${REPO_ROOT}/}"
+  if [[ "$record_path" == archives/surfaces/TASK-*.md ]]       && git ls-files --error-unmatch -- "$record_path" >/dev/null 2>&1       && git diff --quiet HEAD -- "$record_path"; then
+    historical_task_record=1
+  fi
+
   local payload_tmp
   payload_tmp="$(mktemp)"
 
@@ -1409,7 +1412,6 @@ lint_path() {
     return 1
   fi
 
-  LINT_SOURCE_PATH="$source_path"
   if ! lint_payload "$payload_tmp"; then
     rm -f "$payload_tmp"
     return 1
@@ -1443,8 +1445,8 @@ render_fixture_from_template() {
   safety='- Keep deterministic outputs and pointer-first allowlist mode.'
   plan_state='- DP lint now validates structure through canonical template hashing.'
   plan_request='- Confirm template hash, structure hash, and required-field integrity checks.'
-  plan_changelog='- UPDATE tools/lint/dp.sh
-- NEW ops/src/surfaces/dp.md.tpl'
+  plan_changelog='- Updated tools/lint/dp.sh
+- Added ops/src/surfaces/dp.md.tpl'
   plan_patch='- Implemented structure hashing
 - Added allowlist pointer integrity checks'
   receipt_extra='- ops/bin/manifest stance-fixture --out=-

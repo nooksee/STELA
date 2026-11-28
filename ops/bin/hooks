@@ -82,7 +82,7 @@ run_self_test() {
 
   git -C "$fixture_repo" switch --quiet -c feature/hook-contract
   if (cd "$fixture_repo" && .github/hooks/pre-commit >/dev/null 2>&1); then
-    die "hook self-test expected non-work branch rejection"
+    die "hook self-test expected non-agent branch rejection"
   fi
   passed=$((passed + 1))
 

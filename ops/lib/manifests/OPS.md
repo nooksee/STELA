@@ -47,7 +47,6 @@
 - `docs/ops/specs/manifests/verification.md`
 - `docs/ops/specs/runbook/claude.md`
 - `docs/ops/specs/runbook/execution-decision.md`
-- `docs/ops/specs/runbook/gemini.md`
 - `docs/ops/specs/runbook/gpt.md`
 - `docs/ops/specs/scripts/agent.md`
 - `docs/ops/specs/scripts/bundle.md`
@@ -63,11 +62,9 @@
 - `docs/ops/specs/scripts/traverse.md`
 - `docs/ops/specs/stances/addenda.md`
 - `docs/ops/specs/stances/audit.md`
-- `docs/ops/specs/stances/consult.md`
 - `docs/ops/specs/stances/draft.md`
 - `docs/ops/specs/stances/planning.md`
 - `docs/ops/specs/surfaces/addendum.md`
-- `docs/ops/specs/surfaces/consult.md`
 - `docs/ops/specs/surfaces/plan.md`
 - `docs/ops/specs/surfaces/pow.md`
 - `docs/ops/specs/surfaces/results.md`
@@ -84,7 +81,6 @@
 - `docs/ops/specs/tools/lint/llms.md`
 - `docs/ops/specs/tools/lint/plan.md`
 - `docs/ops/specs/tools/lint/project.md`
-- `docs/ops/specs/tools/lint/records.md`
 - `docs/ops/specs/tools/lint/response.md`
 - `docs/ops/specs/tools/lint/results.md`
 - `docs/ops/specs/tools/lint/schema.md`
@@ -99,9 +95,7 @@
 - `docs/ops/specs/tools/test/integrity.md`
 - `docs/ops/specs/tools/test/inventory.md`
 - `docs/ops/specs/tools/test/open.md`
-- `docs/ops/specs/tools/test/scaffold.md`
 - `docs/ops/specs/tools/verify.md`
-- `docs/ops/specs/workflows/gates.md`
 - `ops/bin/addendum`
 - `ops/bin/allowlist`
 - `ops/bin/bundle`

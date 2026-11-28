@@ -1,16 +1,15 @@
 ---
 template_type: docs
 template_id: readme
-template_version: 2
+template_version: 1
 ff_target: discovery
-ff_band: "30-50"
+ff_band: "55-70"
 requires_slots:
   - PURPOSE
   - STRUCTURE_POINTER
   - ENTRY_POINT
   - CONSTRAINTS
   - CANONICAL_POINTER
-  - NEXT_POINTERS
 ---
 # README
 
@@ -28,6 +27,3 @@ requires_slots:
 
 ## Canonical Pointer
 {{CANONICAL_POINTER}}
-
-## Where to Look Next
-{{NEXT_POINTERS}}

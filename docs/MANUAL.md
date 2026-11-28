@@ -8,7 +8,7 @@ The canonical operator shipping chain is:
 
 `TOPIC.md` → `PLAN.md` → `storage/dp/intake/DP.md` (active draft) → Worker execution → `RESULTS` + `CLOSING` → audit bundle → merge
 
-Each stage has one obvious active surface. Secondary lanes (addenda/addendum, execution-decision, consult) are bounded sidepaths, not replacements for RESULTS, CLOSING, or audit truth.
+Each stage has one obvious active surface. Secondary lanes (addenda/addendum, execution-decision) are bounded sidepaths, not replacements for RESULTS, CLOSING, or audit truth.
 
 Active surfaces by stage:
 - **Topic input:** `storage/handoff/TOPIC.md` (latest-wins; operator writes before each planning run)
@@ -57,19 +57,9 @@ This path is separate from bundle-mediated planning, draft, and audit transport;
 - No execution-decision bundle profile exists yet; placement is manual.
 - Validated via `bash tools/lint/response.sh --mode=execution-decision`; checks required constraint-section labels and at least one complete step block.
 
-**Consult Handling:**
-- A consult is a bounded question put to an external runtime adapter (`ops/src/runbook/gpt.yaml`, `claude.yaml`, `gemini.yaml`): bounded question, declared attachment budget, one context mode (`in_thread` or `fresh_thread`), advisory authority, explicit operator disposition.
-- One schema, all adapters: `docs/ops/specs/surfaces/consult.md` (header `### CONSULT <adapter> <date>`, sections C.1 to C.7).
-- Transport: the operator writes the question to `storage/handoff/QUESTION.md` and runs `./ops/bin/bundle --profile=consult --intent="CONSULT: <adapter> - <one-line question>" --out=auto`; the `CONSULT-*.txt` bundle carries the question, the core dump, and the consult stance, and names the attachment budget.
-- Landing: `storage/handoff/CONSULT-<adapter>.md`, latest-wins per adapter, disposable, git-ignored; the operator places the answer by hand.
-- Validated via `bash tools/lint/response.sh --mode=consult` before any decision reads it.
-- Disposition rule: `adopt`, `adapt`, or `reject` is recorded in the RESULTS narrative of the packet the consult fed; in that packet's `op` decision leaf when the consult changed its scope; never in SoP.md. The artifact's C.7 lines mirror the record.
-- Consult output stays subordinate to `RESULTS`, `CLOSING`, audit verdicts, and Operator approval.
-
 **Secondary Lanes:**
 - `addenda/addendum`: Intervention path. Worker or Auditor reports `ADDENDUM REQUIRED`. Operator generates an addenda wake-up bundle (`./ops/bin/bundle --profile=addenda --intent="ADDENDUM REQUIRED: <BASE_DP_ID> - <BLOCKER>" --out=auto`), delivers it to the supervisor, and the supervisor builds the addendum case from visible evidence in the dump (RESULTS, OPEN metadata, boundary condition) — no pre-existing decision leaf required. The supervisor issues an authorized addendum. The authorized addendum is handed to the worker as a finished document. Worker does not author addendum content.
 - `execution-decision`: See above.
-- `consult`: See above.
 - Surface and definition rendering is centralized in `ops/bin/template` with YAML metadata parsing, include injection, and strict slot enforcement by default.
 - Bundle stance contract rendering is template-backed via `ops/src/stances/*.md.tpl` and manifest stance keys in `ops/lib/manifests/BUNDLE.md`.
 - Definition registry guidance is canonical in `docs/ops/specs/definitions/agents.md`, `docs/ops/specs/definitions/tasks.md`, and `docs/ops/specs/definitions/skills.md`. `opt/_factory/AGENTS.md`, `opt/_factory/TASKS.md`, and `opt/_factory/SKILLS.md` are pointer heads.
@@ -107,12 +97,9 @@ This is a legibility hardening change only. Guard pass/fail semantics are unchan
 The Worker creates and populates `storage/handoff/CLOSING.md` before
 invoking `ops/bin/certify`. This file is not Operator-authored and is not deferred
 to a later session. The Worker uses `ops/src/surfaces/closing.md.tpl` as the
-schema: render it with `./ops/bin/template render closing --out=storage/handoff/CLOSING.md --slot=DP_ID=DP-OPS-XXXX`,
-write each field under its label, then delete the guidance paragraphs. Certify
-rejects a sidecar that still carries guidance text or any brace, bracket, asterisk,
-backtick, or command-substitution character. If that template is absent, the Worker
-stops and requests it from the Operator before proceeding. Absence of the closing
-sidecar is a certify hard-fail; it is not a recoverable warning.
+schema. If that template is absent, the Worker stops and requests it from the
+Operator before proceeding. Absence of the closing sidecar is a certify hard-fail;
+it is not a recoverable warning.
 
 Finalization protocol order is strict: Verify -> Generate Results -> Generate Audit Bundle -> COMMIT (Operator Only) -> Prune.
 Mandatory Closing Sidecar schema is defined in `TASK.md` Section 3.5.1.
@@ -150,7 +137,7 @@ surface set:
 - the three active `archives/surfaces/...` leaves it emits
 - the durable archived RESULTS receipt it emits
 
-Those exact current-run generated paths do not require packet-specific mutation or policy entries once they are in pointer form. The authored `SoP.md` and `PoW.md` heads that exist before certify are not in pointer form, so declare `SoP.md` and `PoW.md` in `3.4.3 Changelog`; both are covered by persistent policy. Untracked `archives/manifests/compile-*.md` leaves stamped with the current `HEAD` are current-run output of `./ops/bin/llms` and need no declaration. Every other changed path must satisfy both gates before certify runs.
+Those exact current-run generated paths do not require packet-specific mutation or policy entries. Every other changed path must satisfy both gates before certify runs.
 
 `storage/handoff/CLOSING.md` is a latest-wins disposable surface. Certify reads and validates it in place; it does not rename or archive it to a per-packet path. Do not add `storage/handoff/CLOSING-DP-OPS-*.md` entries to the allowlist.
 
@@ -160,11 +147,6 @@ Run:
 ./ops/bin/certify --dp=DP-OPS-XXXX --out=auto
 bash tools/lint/results.sh storage/handoff/RESULTS.md
 ~~~
-Certify options:
-- `--narrative-file=PATH` loads the Worker Execution Narrative from a file instead of opening the editor; the file must fill the same four subsections and passes the same validator.
-- `--addendum=A` certifies the base packet together with the active addendum in `storage/dp/intake/ADDENDUM.md`; the receipt plan is the addendum A.5 list, and the run emits `archives/surfaces/ADDENDUM-DP-OPS-XXXX-<git-short-hash>.md` and `archives/surfaces/RESULTS-DP-OPS-XXXX-ADDENDUM-A-<git-short-hash>.md`.
-- `--allow-intake-fallback` is the rerun recovery path described under Certify Rerun.
-- `--dry-run` runs every preflight validation and the changed-file dual-scope check, prints `CERTIFY-DRY-RUN: PASS`, and stops before the replay without emitting a leaf or rewriting a head; use it after `./ops/bin/allowlist` to check the closing sidecar, the authored heads, and the narrative before the live run.
 `ops/bin/certify` now fails in explicit phases: `preflight`, `replay`, `verify`, `postflight`, and `results`. Cheap closeout defects such as malformed closing sidecar content, malformed narrative scaffolds, missing trace / OPEN prerequisites, or obviously stale receipt-command shapes must fail in `preflight` before long replay begins. Certify emits `Certify phase: <phase>` on phase changes and phase-tags hard-fail output as `ERROR [<phase>]`.
 At the end of a run, certify also emits stable timing summaries:
 - `CERTIFY-PHASE: name=<phase> duration_seconds=<N>`
@@ -218,8 +200,6 @@ grep -n "^### DP-OPS-XXXX:" storage/dp/intake/DP.md
 ~~~
 
 If `storage/dp/intake/DP.md` is missing or no longer contains the target packet heading, restore the active draft surface first and only then rerun certify.
-
-**Residue after a failed replay.** Certify emits the three surface leaves and rewrites `PoW.md`, `SoP.md`, and `TASK.md` to pointer form once three verification commands have passed. A run that fails after that point leaves `archives/surfaces/PoW-<stamp>-<hash>.md`, `SoP-<stamp>-<hash>.md`, and `TASK-DP-OPS-XXXX-<hash>.md` on disk with the heads pointing at them. Before the rerun: remove those three leaves, restore `TASK.md` with `git checkout -- TASK.md`, and re-author the `SoP.md` and `PoW.md` heads (a `git checkout` of those two restores the previous pointer, not the authored entry). A run that fails before the third command leaves no residue. A rerun on the same `HEAD` emits leaves of the same names; certify preserves the `previous` chain of a leaf it overwrites.
 
 2.5 Post-Work Audit (Auditor; mandatory before COMMIT)
 The Auditor reviews the diff (`git diff --name-only`, `git diff --stat`), the RESULTS receipt at `storage/handoff/RESULTS.md`, and the closing sidecar at `storage/handoff/CLOSING.md` against the DP scope definition (Section 3.3 In scope / Out of scope), then reports PASS or FAIL with exact boundary conditions.
@@ -432,12 +412,7 @@ OPEN de-dup contract:
 # Explicit scaffold validation entrypoints
 ./ops/bin/draft --validate-plan-scaffold=var/tmp/plan-scaffold.md
 ./ops/bin/draft --validate-dp-slots-scaffold=var/tmp/dp-slots-scaffold.md
-
-# Render an addendum intake and closing scaffold for an existing base packet
-# (the supervisor issuance path is ./ops/bin/addendum --base-dp=DP-OPS-XXXX --slots-file=<path>)
-./ops/bin/draft --addendum=A --base-dp=DP-OPS-XXXX --slots-file=<slots-file>
 ~~~
-Addendum slots files carry `[OPERATOR_AUTHORIZATION]`, `[SCOPE_DELTA]` (bare repo-relative paths, one per line, no bullets), `[ADDENDUM_OBJECTIVE]`, and `[ADDENDUM_RECEIPT]`.
 
 ### Template Renderer
 ~~~bash
@@ -516,7 +491,6 @@ Do not use:
 ### Documentation (Help)
 ~~~bash
 ./ops/bin/help              # Show menu
-./ops/bin/help specs        # Recursive spec index grouped by category
 ./ops/bin/help continuity   # Grep docs for "continuity"
 ~~~
 
@@ -598,28 +572,6 @@ Surface contract:
 - `storage/dp/intake/DP.md`: latest-wins active DP draft surface; operator saves the validated full DP output here after the draft run.
 - `DP-OPS-XXXX`: packet identity printed by bundle and retained in TASK/addendum lineage, certify receipts, and telemetry. Bundle resolves the next packet id from the current certified TASK packet id plus one.
 
-### Session Classes
-Two session classes exist at the Operator level (DP-OPS-0273; PoT 3.2 gives the Contractor end-to-end git access, which makes the distinction load-bearing).
-
-- Trusted full-access collaborator: a session the Operator opens on a full clone with the Contractor's git access. Its scope is the active packet and its exact mutation scope; its authority is `PoT.md`. It may touch platform surfaces (`ops/`, `docs/`, `tools/`, `opt/`) when the packet names them. Collab-Mode below is this class with no separate Integrator.
-- Repo-resident project contractor: a session delivered a project-targeted packet through `./ops/bin/bundle --profile=project --project=<name>` and executed under the `dp+allowlist` worker baseline. Its envelope is the minimum canon set (`PoT.md`, the active TASK leaf, the active allowlist), the target `projects/<name>/` tree, and the files the packet names. Work outside the envelope is invalid; `tools/lint/integrity.sh` packet-exact scope detects an undeclared path, and a project packet that must touch a platform surface needs its own packet. `projects/<name>/STELA.md` is advisory and subordinate to `PoT.md` and the packet until a packet ratifies it as a gating input.
-
-This is bounded authorization, not sandboxing: nothing keeps a contractor inside `projects/<name>/` except the packet, the allowlist, and the gates that check them. Factory definitions (`opt/_factory/`) give a session its behavioral role; the packet gives it scope; `opt/_factory/` is never project baseline context.
-
-### Collab-Mode (Operator plus Worker, no Integrator)
-Canonical flow when one session drafts and executes without a separate Integrator:
-
-1. `./ops/bin/open --out=auto`, then `./ops/bin/draft --id=DP-OPS-XXXX --title="..." --work-branch=agent/dp-ops-xxxx-YYYY-MM-DD --base-head=<hash> --slots-file=<slots-file>`; validate with `bash tools/lint/dp.sh TASK.md` and `bash tools/lint/task.sh`.
-2. Commit the packet-open state (`TASK.md`, regenerated `llms*.txt`, the compile leaf) so the worker starts from a clean tree; capture the three §3.1 preflight commands before any edit.
-3. Execute; keep `storage/handoff/CLOSING.md` current; declare `SoP.md` and `PoW.md` in `3.4.3 Changelog` and author them before certify. Stage every new path (`git add`) before certify: the replayed `./ops/bin/llms` compiles from tracked and staged files, and an untracked new file leaves the generated context stale, which the pre-commit parity gate then refuses. The packet lint reads any `ops/bin/dump` token in a receipt line as a dump invocation, so a receipt that merely mentions dump must not contain that token. The packet lint also limits wildcard rows in `storage/dp/active/allowlist.txt` to the nine approved prefixes (`.github/`, `tools/`, `ops/`, `docs/`, `opt/`, `projects/`, `storage/`, `archives/`, `logs/`); a records class under another prefix needs explicit rows.
-4. `./ops/bin/allowlist`, then `./ops/bin/certify --dp=DP-OPS-XXXX --narrative-file=var/tmp/narrative-XXXX.md --out=auto`; `### Preflight State` in the narrative pastes the verbatim outputs of `git rev-parse --abbrev-ref HEAD`, `git rev-parse --short HEAD`, and `git status --porcelain` captured in step 2.
-5. `bash tools/lint/results.sh storage/handoff/RESULTS.md`, `./ops/bin/bundle --profile=audit --out=auto`, commit, push, open the pull request from the closing sidecar.
-
-Recovery render only (intake surface, `TASK.md` untouched):
-~~~bash
-./ops/bin/template render dp --out=storage/dp/intake/DP.md --slot=DP_ID=DP-OPS-XXXX --slot=DP_TITLE="..." --slot=BASE_BRANCH=main --slot=PROPOSED_WORK_BRANCH=agent/dp-ops-xxxx-YYYY-MM-DD --slot=BASE_HEAD=<hash> --slot=FRESHNESS_STAMP=<YYYY-MM-DD> --slot=OPEN_ANCHOR_PATH=<open-artifact> --slot=OPEN_TRACE_ID=<trace-id> --slot=OPEN_WORKING_TREE=clean --slots-file=<slots-file>
-~~~
-
 ### Local Hooks Setup
 Run once after clone, and after any machine where the repo is checked out:
 
@@ -630,8 +582,8 @@ ops/bin/hooks
 This sets `core.hooksPath = .github/hooks` so git invokes the repo hooks directory on every commit and push.
 
 Active hooks:
-- `pre-commit`: refuses commits on `main` or any non-`agent/*` branch (PoT §5.1); then runs the read-only LLMS parity gate and rejects stale generated context without staging files.
-- `pre-push`: refuses direct push to `main` (PoT §5.1).
+- `pre-commit`: refuses commits on `main` or any non-`agent/*` branch (PoT §6.2.1); then runs the read-only LLMS parity gate and rejects stale generated context without staging files.
+- `pre-push`: refuses direct push to `main` (PoT §6.1).
 
 Bypass: `git commit --no-verify` or `git push --no-verify` bypasses all hooks. Use only when the guard is inapplicable (e.g., replaying a certify-controlled commit). Do not use to skip required gates.
 
@@ -658,7 +610,6 @@ Attachment contract defaults and profile routing semantics are governed by `ops/
 | `audit` | `./ops/bin/bundle --profile=audit --out=auto` | initial `AUDIT-*.txt`, rerun `AUDIT-R*.txt`, matching manifests, DP RESULTS receipt | Audit stance is PASS/FAIL verdict only. Use `--rerun` for resubmissions; prior local `AUDIT-*` artifacts do not trigger rerun identity. |
 | `addenda` | `./ops/bin/bundle --profile=addenda --intent="ADDENDUM REQUIRED: <DECISION_ID> - <ONE-LINE BLOCKER>" --out=auto` | `ADDENDUM-*.txt`, `ADDENDUM-*.manifest.json` | Addendum authorization intake only; not used for PASS/FAIL verdicts. |
 | `project` | `./ops/bin/bundle --profile=project --project=<name> --out=auto` | `PROJECT-*.txt`, `PROJECT-*.manifest.json` | Project-scoped dump context is embedded in the bundle metadata. |
-| `auto` | `./ops/bin/bundle --profile=auto --out=auto` | as resolved | Routes to `draft` when `storage/handoff/PLAN.md` exists and passes `tools/lint/plan.sh`, otherwise to `planning`; the bundle metadata records the route reason. Policy keys `auto_default_profile` and `auto_plan_profile` in `ops/lib/manifests/BUNDLE.md`. |
 
 > **Model-compat fallback:** If tar ingestion is unreliable in a web model context, attach the dump payload (`dump-*.txt`) and dump manifest (`dump-*.manifest.txt`) directly in place of the bundle tar.
 > **Legacy compatibility:** During prefix migration, legacy `BUNDLE-*` artifacts may be emitted as compatibility copies when policy flag `compatibility_emit_legacy_bundle_artifacts=true`.

@@ -1,7 +1,7 @@
 # Stela llms.txt
 # Content identity: content-v1
-# llms-core SHA-256: 15c4c1f47c5343d37f639b937576673cb519120d9ffddf7541e01c941c98f21c
-# llms-full SHA-256: 03d47a787e35d911a604b6afa91e5018f9516506cd213151d9a1ebc147afcb9c
+# llms-core SHA-256: 8e392cfa7d7a509c04e134b78f44cb00e739aadb85a225f9ca972cbf2cffe8ed
+# llms-full SHA-256: 2d6b99b98dbbb14f9f458532f42cdba0398801dee51ba955e96d2c89665f4764
 # Freshness check: ./ops/bin/llms --check
 # One Truth bundle index.
 
