@@ -124,11 +124,6 @@ path_is_generated_surface_owned() {
   return 1
 }
 
-# The current-run compile leaf rule and the dual-scope loop are shared with
-# ops/bin/certify through ops/lib/scripts/common.sh (DP-OPS-0271):
-# path_is_current_run_compile_leaf, path_is_deleted_tracked_in_active_diff,
-# and dual_scope_check_paths.
-
 extract_allowlist_pointer() {
   local source_path="$1"
   awk '
@@ -311,17 +306,36 @@ for path in "${untracked_paths[@]}"; do
   observed["$normalized"]=1
 done
 
-observed_paths=()
-if (( ${#observed[@]} > 0 )); then
-  mapfile -t observed_paths < <(printf '%s\n' "${!observed[@]}" | sort)
-fi
+path_is_deleted_tracked_in_active_diff() {
+  local path="$1"
+  if git diff --name-only --diff-filter=D -- "$path" | grep -Fxq "$path"; then
+    return 0
+  fi
+  if git diff --cached --name-only --diff-filter=D -- "$path" | grep -Fxq "$path"; then
+    return 0
+  fi
+  return 1
+}
 
-dual_scope_check_paths "$scope_mode" packet_scoped \
-  allowlisted allowlist_patterns allowlisted_head allowlist_head_patterns \
-  path_is_generated_surface_owned observed_paths || true
-missing_packet_scope=("${DUAL_SCOPE_MISSING_PACKET_SCOPE[@]}")
-missing_persistent_policy=("${DUAL_SCOPE_MISSING_PERSISTENT_POLICY[@]}")
-current_run_compile_leaf_count="$DUAL_SCOPE_COMPILE_LEAF_COUNT"
+missing_packet_scope=()
+missing_persistent_policy=()
+for path in "${!observed[@]}"; do
+  if path_is_generated_surface_owned "$path"; then
+    continue
+  fi
+  if ! packet_scope_path_is_authorized "$path" "$scope_mode" packet_scoped; then
+    missing_packet_scope+=("$path")
+  fi
+  is_deleted=0
+  if path_is_deleted_tracked_in_active_diff "$path"; then
+    is_deleted=1
+  fi
+  if ! persistent_policy_path_is_authorized \
+    "$path" "$is_deleted" \
+    allowlisted allowlist_patterns allowlisted_head allowlist_head_patterns; then
+    missing_persistent_policy+=("$path")
+  fi
+done
 
 if [[ "${#missing_packet_scope[@]}" -gt 0 || "${#missing_persistent_policy[@]}" -gt 0 ]]; then
   {
@@ -409,5 +423,4 @@ fi
 echo "Integrity scope mode: ${scope_mode}"
 echo "Packet scope paths: ${packet_scope_count}"
 echo "Addendum scope paths: ${addendum_scope_count}"
-echo "Current-run compile leaves: ${current_run_compile_leaf_count}"
 echo "OK: integrity lint passed (${#observed[@]} observed paths)."

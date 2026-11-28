@@ -941,7 +941,7 @@ for item in storage/*; do
 done
 
 # 3. Filing Doctrine Checks
-# Records class (DP-OPS-0268): opt/_research/ holds research reports as PDF
+# Retained advisory research records: opt/_research/ holds research reports as PDF
 # records plus their digest list and one README. It is the only opt/ path that
 # may hold binary or non-markdown files, and it admits exactly three name
 # patterns; any other file under it is a Filing Doctrine violation.

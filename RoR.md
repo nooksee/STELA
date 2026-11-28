@@ -1,1 +1,1 @@
-archives/decisions/RoR-2026-11-06-017-op-0276.md
+archives/decisions/RoR-2026-11-28-001-op-0263.md
