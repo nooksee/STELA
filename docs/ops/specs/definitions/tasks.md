@@ -20,6 +20,8 @@ Allowed head values:
 - Candidate emission (`ops/lib/scripts/task.sh harvest`): render template, emit leaf, advance `candidate:`.
 - Promotion emission (`ops/lib/scripts/task.sh promote`): promote canon task, update registry, emit leaf, advance `promotion:`.
 
+The candidate head records a proposal; it does not mark the task as promoted. The promotion head records the separate promotion step. A reader can follow either chain without treating a newer candidate as a replacement for the last promoted definition. The registry and body contract below describe what promotion publishes.
+
 ## Canon Task Body Contract Baseline
 Canon task files under `opt/_factory/tasks/` must contain:
 - `## Provenance`

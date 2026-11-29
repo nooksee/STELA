@@ -162,3 +162,5 @@ The verbatim text of this statement, as it appears in the session record, is the
 `dp.sh --test` emits the `CANONICAL_ADDENDUM_TEMPLATE_SHA256` constant value on a labeled line immediately after the base DP hash constant line. The canonical addendum template path is `ops/src/surfaces/addendum.md.tpl`. Both constants must be present and match the on-disk template files for `--test` to pass.
 
 Historical namespace compatibility: unchanged tracked TASK records under `archives/surfaces/` retain their original `work/` branch names. Active intake still requires `agent/`; changing a historical record removes this exception. The explicit-path suite proves historical acceptance and active-intake refusal.
+
+The internal self-test uses exact `UPDATE:` mutation declarations for its existing fixture files. Approved wildcard policy prefixes include `opt/` and `projects/`; wildcards do not enlarge packet exact scope.

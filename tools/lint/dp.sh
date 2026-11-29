@@ -1184,7 +1184,7 @@ check_allowlist_pointer_integrity() {
 
     if [[ "$normalized" == *"*"* || "$normalized" == *"?"* || "$normalized" == *"["* ]]; then
       case "$normalized" in
-        .github/*|tools/*|ops/*|docs/*|storage/*|archives/*|logs/*)
+        .github/*|tools/*|ops/*|docs/*|opt/*|projects/*|storage/*|archives/*|logs/*)
           # Wildcard policy entries are allowed for generated artifact families.
           continue
           ;;
@@ -1445,8 +1445,9 @@ render_fixture_from_template() {
   safety='- Keep deterministic outputs and pointer-first allowlist mode.'
   plan_state='- DP lint now validates structure through canonical template hashing.'
   plan_request='- Confirm template hash, structure hash, and required-field integrity checks.'
-  plan_changelog='- Updated tools/lint/dp.sh
-- Added ops/src/surfaces/dp.md.tpl'
+  plan_changelog='UPDATE:
+- tools/lint/dp.sh
+- ops/src/surfaces/dp.md.tpl'
   plan_patch='- Implemented structure hashing
 - Added allowlist pointer integrity checks'
   receipt_extra='- ops/bin/manifest stance-fixture --out=-

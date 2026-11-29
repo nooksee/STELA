@@ -1,7 +1,10 @@
+<!-- CCD: ff_target="operator-technical" ff_band="25-40" -->
 # Persistence Manifest Spec
 
 ## Purpose
 `ops/etc/persistence.manifest` is the shared persistence-policy source for `ops/bin/dump`, `ops/lib/scripts/bundle.sh`, and `ops/bin/prune` report paths.
+
+Read a profile when deciding how much history a dump will carry. The serialization classes identify which archive families enter that view. Reporting a class does not delete its files; the consumer and its selected phase determine the effect. Keep profile selection and deletion policy separate when reviewing a change.
 
 ## Required Scalars
 - `persistence_manifest_version`

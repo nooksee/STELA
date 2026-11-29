@@ -8,15 +8,15 @@ Use `docs/MANUAL.md` for command procedure details and `docs/CCD.md` for density
 
 ## 1. The Constitution (Immutable Law)
 *Rules that do not change without a governance event.*
-* **Policy of Truth:** [`../../PoT.md`](../../PoT.md) — Constitution, staffing, jurisdiction, and enforcement (SSOT).
-* **Discovery:** [`../../llms.txt`](../../llms.txt) — The machine-readable entry point.
+* **Policy of Truth:** [`../PoT.md`](../PoT.md) — Constitution, staffing, jurisdiction, and enforcement (SSOT).
+* **Discovery:** [`../llms.txt`](../llms.txt) — The machine-readable entry point.
 
 ## 2. The Ledger (Mutable State)
 *Living records of what has happened and what is happening.*
-* **State of Play:** [`../../SoP.md`](../../SoP.md) — Durable current objective, accepted baseline, unresolved tensions, rejected directions, exact next action, and latest shipment.
-* **Proof:** [`../../PoW.md`](../../PoW.md) — Proof of Work ledger. (What evidence was produced and where it is stored).
-* **Decisions:** [`../../RoR.md`](../../RoR.md) — Record of Record. Pointer head to the current settled decision leaf under `archives/decisions/`.
-* **Routing Contract:** [`../../TASK.md`](../../TASK.md) — Explicit routing and packet lifecycle state plus the active or latest completed Dispatch Packet.
+* **State of Play:** [`../SoP.md`](../SoP.md) — Durable current objective, accepted baseline, unresolved tensions, rejected directions, exact next action, and latest shipment.
+* **Proof:** [`../PoW.md`](../PoW.md) — Proof of Work ledger. (What evidence was produced and where it is stored).
+* **Decisions:** [`../RoR.md`](../RoR.md) — Record of Record. Pointer head to the current settled decision leaf under `archives/decisions/`.
+* **Routing Contract:** [`../TASK.md`](../TASK.md) — Explicit routing and packet lifecycle state plus the active or latest completed Dispatch Packet.
 
 ## 3. The Interface (Wayfinding)
 *Operator-facing manuals for navigation.*
@@ -27,9 +27,9 @@ Use `docs/MANUAL.md` for command procedure details and `docs/CCD.md` for density
 ## 4. The Bridge (Ingestion Tools)
 *Mechanisms that move state from disk to context.*
 * **Proof-First Read Order:** `PoT.md` → `SoP.md` → `PoW.md` → `TASK.md` → `docs/MAP.md`.
-* **Generation:** [`../../ops/bin/open`](../../ops/bin/open) — Creates the session prompt and trace anchor (`STELA_TRACE_ID`).
-* **Capture:** [`../../ops/bin/dump`](../../ops/bin/dump) — Serializes the platform.
-* **Validation:** [`../../ops/lib/manifests/CONTEXT.md`](../../ops/lib/manifests/CONTEXT.md) — The required context checklist.
+* **Generation:** [`../ops/bin/open`](../ops/bin/open) — Creates the session prompt and trace anchor (`STELA_TRACE_ID`).
+* **Capture:** [`../ops/bin/dump`](../ops/bin/dump) — Serializes the platform.
+* **Validation:** [`../ops/lib/manifests/CONTEXT.md`](../ops/lib/manifests/CONTEXT.md) — The required context checklist.
 
 ## 5. The Shipping Spine (Operator Chain)
 *End-to-end delivery chain from topic to merge.*

@@ -32,3 +32,5 @@ PoW entry `2026-02-20 04:52:27 UTC — DP-OPS-0079 Distributed Leaf Wiring Compl
 - `emit_binary_leaf` is explicitly best-effort; leaf write failures are silent by design and must not be treated as transactional durability.
 - Head pointer rewrites in `logs/*.telemetry.head` have no file lock, so concurrent writers can race and last-writer wins.
 - `short_hash` falls back from `sha256sum` to `shasum` to `cksum`; mixed environments can emit different digests for identical trace input.
+
+`path_is_current_run_compile_leaf` recognizes only canonical untracked compile archive names carrying the current HEAD hash. It uses the library path normalizer and Git tracked-state check; both integrity lint and certify consume this bounded generated-output exemption.
