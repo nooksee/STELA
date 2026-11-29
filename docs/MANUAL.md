@@ -66,6 +66,8 @@ This path is separate from bundle-mediated planning, draft, and audit transport;
 - `ops/bin/draft`, `ops/lib/scripts/{agent,task,skill}.sh`, route through `ops/bin/template`.
 - Addendum authority: The worker receives an addendum as a finished, operator-authorized document. The worker does not produce, recommend, or assemble addendum content. If a boundary condition arises during execution, the worker stops and reports it to the Operator.
 
+Command discovery: `./ops/bin/help` lists selected entrypoints; `./ops/bin/help specs` lists their specifications. The complete binary registry is `docs/ops/registry/binaries.md`. Normal `./ops/bin/llms` also invokes compile and emits an immutable manifest snapshot under `archives/manifests/`; use `./ops/bin/llms --check` for comparison without publishing generated outputs.
+
 Local hook activation (one time): run `ops/bin/hooks` in each clone to set `core.hooksPath = .github/hooks`. The pre-commit hook runs the read-only LLMS parity gate. It rejects stale generated context and stages files `0` times. Registry: `docs/ops/registry/hooks.md`.
 
 - Disable: `git config --unset core.hooksPath` restores the default hooks path and deactivates all tracked hooks.

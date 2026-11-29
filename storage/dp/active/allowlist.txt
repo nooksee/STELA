@@ -461,3 +461,4 @@ tools/test/inventory.sh
 docs/ops/specs/tools/test/inventory.md
 docs/ops/registry/tools.md
 ops/src/surfaces/closing.md.tpl
+docs/ops/specs/binaries/help.md

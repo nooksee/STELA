@@ -14,6 +14,8 @@ completion and review; it does not create decision authority.
 Command form:
 ~~~bash
 ./ops/bin/decision create --dp=DP-OPS-XXXX --type=exec|cbc|op --status=<status> --out=auto
+# For cbc also supply the actual reviewed tool and decision:
+# --tool=tools/lint/integrity.sh --decision="Defer deployment pending review."
 ~~~
 
 Supported invocation aliases:
@@ -35,7 +37,7 @@ Legacy compatibility:
   filename suffix. This preserves backward compatibility with older invocations.
 
 Create flow:
-1. Validate required arguments (`--dp`, `--type`, `--status`, `--out`).
+1. Validate required arguments (`--dp`, `--type`, `--status`, `--out`). For `cbc`, also require nonblank `--tool` and `--decision`; refuse these flags for other types. Validate before writing a leaf or moving `RoR.md`. The generator never supplies approval text from an earlier packet. Tool and decision text is one line of literal text. A value that holds a control character (bytes 0x01 to 0x1F and 0x7F, so also tab and newline) is refused in this step, before a sequence number is allocated; the diagnostic names the flag and does not repeat the value. Every other byte is inserted as given, including ampersands, backslash sequences and token-shaped text such as `{{STATUS}}`.
 2. Resolve UTC date (`YYYY-MM-DD`) and scan `archives/decisions/` for files matching
    `RoR-YYYY-MM-DD-NNN-<slug>.md`
    (new) to compute the next available three-digit sequence for that date.
@@ -44,12 +46,21 @@ Create flow:
    For legacy types, build filename suffix as `slugify(<type>)-<dp_numeric_suffix>`.
 5. Select the template from `ops/src/decisions/<type>.md.tpl` for taxonomy types,
    or fall back to `ops/src/decisions/dec.md.tpl` for legacy types.
-6. Strip template metadata frontmatter, substitute required slots, and fail hard
-   if unresolved slot tokens remain.
+6. Strip template metadata frontmatter and fill the slots in one pass. Each template
+   line is read once; each `{{NAME}}` token of the template is replaced by its supplied
+   value, and an inserted value is never read again. A template token without a
+   supplied value fails the render on the template side. The `exec`, `cbc` and `op`
+   leaves share this renderer. It writes to a temporary file that the run owns,
+   beside the final path.
 7. For `--out=auto`, write to
    `archives/decisions/RoR-YYYY-MM-DD-NNN-<slug>.md`.
 8. For explicit `--out` paths, reject any path outside `archives/decisions/`.
-9. Write `RoR.md` to contain the repo-relative path of the newly written leaf.
+9. Publish the rendered leaf at its final path with one rename, then publish `RoR.md`,
+   holding the repo-relative path of that leaf, in the same way. A failed render or a
+   failed publication leaves no new leaf and does not move `RoR.md`; if `RoR.md` cannot
+   be published, a leaf that the same run created is withdrawn. Owned temporary files
+   are removed at exit. Proof: `tools/test/integrity.sh`; a passing render is neither
+   an authorization nor a schema acceptance.
 10. Complete the generated scaffold before acceptance. `tools/lint/schema.sh` rejects
     unresolved scaffold text, provisional status, malformed identity or section order,
     and an `op` decision not attributed to the Operator.
@@ -110,7 +121,8 @@ updates on every successful leaf write.
 
 ## Integrity Filter Warnings
 The binary fails on unknown flags, invalid `--dp` format, empty slug after
-`--type` normalization, missing template, unresolved slot markers after render, and
+`--type` normalization, missing template, a template slot without a supplied value,
+a `cbc` value that holds a control character, a failed publication, and
 `--out` paths outside `archives/decisions/`. `--out` must be `auto` or a repo-relative
 path under `archives/decisions/`. Legacy non-taxonomy types are silently routed to
 the `exec` template; no warning is emitted. Generated leaves are working scaffolds and

@@ -15,6 +15,7 @@ TMP_DIR="${REPO_ROOT}/var/tmp"
 TAXONOMY_TYPES="exec cbc op"
 
 declare -a TMP_FILES=()
+OWNED_TMP=""
 
 cleanup() {
   emit_binary_leaf "decision" "finish"
@@ -24,11 +25,12 @@ cleanup() {
   done
 }
 
-make_tmp_file() {
-  local tmp_file
-  tmp_file="$(mktemp "${TMP_DIR}/decision.XXXXXX")"
-  TMP_FILES+=("$tmp_file")
-  printf '%s' "$tmp_file"
+# Create a temporary file that this run owns and register it for removal at
+# exit. The path comes back in OWNED_TMP and not on stdout: a command
+# substitution would register it in a subshell, where cleanup never looks.
+make_owned_tmp() {
+  OWNED_TMP="$(mktemp "$1")"
+  TMP_FILES+=("$OWNED_TMP")
 }
 
 usage() {
@@ -48,10 +50,26 @@ Required flags for create:
   --status=<status>
   --out=auto|PATH
 
+Required for --type=cbc:
+  --tool=<path[, path]>   Tool or binary actually reviewed
+  --decision=<text>       Actual decision, without inferred approval
+                          Both are one line of literal text: control characters
+                          are refused; token-shaped text such as {{STATUS}} is
+                          written as given
+
 Leaf naming: RoR-YYYY-MM-DD-NNN-<type>-<slug>.md under archives/decisions/
 Decision ID: RoR-YYYY-MM-DD-NNN
 On success, RoR.md is updated to the repo-relative path of the written leaf.
 USAGE
+}
+
+# Each of the two CbC values occupies one line of the leaf. A control
+# character (bytes 0x01 to 0x1F and 0x7F, so also tab and newline) is the one
+# thing the renderer cannot keep on that line, so it is refused up front.
+cbc_value_is_single_line() {
+  local value="$1"
+  local LC_ALL=C
+  [[ "$value" != *[[:cntrl:]]* ]]
 }
 
 is_taxonomy_type() {
@@ -146,184 +164,57 @@ resolve_template_path() {
   esac
 }
 
-render_decision_leaf() {
+# One renderer for the exec, cbc and op leaves. Each template line is read
+# once: a {{NAME}} token of the template is replaced by its supplied value and
+# the value is never read again, so token-shaped data stays literal. A token
+# of the template without a supplied value stops the render. Values travel in
+# the environment, which awk does not escape-process.
+render_leaf() {
   local out_path="$1"
   local template_path="$2"
-  local trace_id="$3"
-  local decision_id="$4"
-  local packet_id="$5"
-  local decision_type="$6"
-  local created_at="$7"
-  local authorized_by="$8"
-  local context_block="$9"
-  local decision_block="${10}"
-  local consequence_block="${11}"
-  local pointer_block="${12}"
-  local status_value="${13}"
-  local stripped_template
+  shift 2
+  local -a slot_env=()
+  local slot_names=""
+  local pair
 
-  stripped_template="$(make_tmp_file)"
-  strip_template_frontmatter "$template_path" > "$stripped_template"
+  for pair in "$@"; do
+    slot_env+=("STELA_SLOT_${pair%%=*}=${pair#*=}")
+    slot_names+="${pair%%=*} "
+  done
 
-  awk \
-    -v trace_id="$trace_id" \
-    -v decision_id="$decision_id" \
-    -v packet_id="$packet_id" \
-    -v decision_type="$decision_type" \
-    -v created_at="$created_at" \
-    -v authorized_by="$authorized_by" \
-    -v context_block="$context_block" \
-    -v decision_block="$decision_block" \
-    -v consequence_block="$consequence_block" \
-    -v pointer_block="$pointer_block" \
-    -v status_value="$status_value" '
-      {
-        line=$0
-
-        if (line == "{{CONTEXT}}") {
-          print context_block
-          next
+  strip_template_frontmatter "$template_path" \
+    | env "${slot_env[@]}" awk -v slot_names="$slot_names" '
+      BEGIN {
+        count = split(slot_names, names, " ")
+        for (i = 1; i <= count; i++) {
+          supplied[names[i]] = 1
         }
-        if (line == "{{DECISION}}") {
-          print decision_block
-          next
-        }
-        if (line == "{{CONSEQUENCE}}") {
-          print consequence_block
-          next
-        }
-        if (line == "{{POINTER}}") {
-          print pointer_block
-          next
-        }
-        if (line == "{{STATUS}}") {
-          print status_value
-          next
-        }
-
-        gsub(/\{\{TRACE_ID\}\}/, trace_id, line)
-        gsub(/\{\{DECISION_ID\}\}/, decision_id, line)
-        gsub(/\{\{PACKET_ID\}\}/, packet_id, line)
-        gsub(/\{\{DECISION_TYPE\}\}/, decision_type, line)
-        gsub(/\{\{CREATED_AT\}\}/, created_at, line)
-        gsub(/\{\{AUTHORIZED_BY\}\}/, authorized_by, line)
-
-        print line
       }
-    ' "$stripped_template" > "$out_path"
-
-  if grep -Eq '\{\{[A-Z0-9_]+\}\}' "$out_path"; then
-    die "render failed: unresolved slot markers remain in output"
-  fi
+      {
+        rest = $0
+        out = ""
+        while (match(rest, /\{\{[A-Z0-9_]+\}\}/)) {
+          name = substr(rest, RSTART + 2, RLENGTH - 4)
+          if (!(name in supplied)) {
+            printf "ERROR: template slot has no value: %s\n", name > "/dev/stderr"
+            exit 1
+          }
+          out = out substr(rest, 1, RSTART - 1) ENVIRON["STELA_SLOT_" name]
+          rest = substr(rest, RSTART + RLENGTH)
+        }
+        print out rest
+      }
+    ' > "$out_path"
 }
 
-render_cbc_leaf() {
-  local out_path="$1"
-  local template_path="$2"
-  local trace_id="$3"
-  local decision_id="$4"
-  local packet_id="$5"
-  local created_at="$6"
-  local authorized_by="$7"
-  local tool_path="$8"
-  local verdict="$9"
-  local status_value="${10}"
-  local stripped_template
-
-  stripped_template="$(make_tmp_file)"
-  strip_template_frontmatter "$template_path" > "$stripped_template"
-
-  awk \
-    -v trace_id="$trace_id" \
-    -v decision_id="$decision_id" \
-    -v packet_id="$packet_id" \
-    -v created_at="$created_at" \
-    -v authorized_by="$authorized_by" \
-    -v tool_path="$tool_path" \
-    -v q1="Populate during execution." \
-    -v q2="Populate during execution." \
-    -v q3="Populate during execution." \
-    -v q4_score="Populate during execution." \
-    -v q4_rationale="Populate during execution." \
-    -v q5="Populate during execution." \
-    -v verdict="$verdict" \
-    -v status_value="$status_value" '
-      {
-        line=$0
-
-        gsub(/\{\{TRACE_ID\}\}/, trace_id, line)
-        gsub(/\{\{DECISION_ID\}\}/, decision_id, line)
-        gsub(/\{\{PACKET_ID\}\}/, packet_id, line)
-        gsub(/\{\{CREATED_AT\}\}/, created_at, line)
-        gsub(/\{\{AUTHORIZED_BY\}\}/, authorized_by, line)
-        gsub(/\{\{TOOL_PATH\}\}/, tool_path, line)
-        gsub(/\{\{Q1_ANSWER\}\}/, q1, line)
-        gsub(/\{\{Q2_ANSWER\}\}/, q2, line)
-        gsub(/\{\{Q3_ANSWER\}\}/, q3, line)
-        gsub(/\{\{Q4_SCORE\}\}/, q4_score, line)
-        gsub(/\{\{Q4_RATIONALE\}\}/, q4_rationale, line)
-        gsub(/\{\{Q5_ANSWER\}\}/, q5, line)
-        gsub(/\{\{VERDICT\}\}/, verdict, line)
-        gsub(/\{\{STATUS\}\}/, status_value, line)
-
-        print line
-      }
-    ' "$stripped_template" > "$out_path"
-
-  if grep -Eq '\{\{[A-Z0-9_]+\}\}' "$out_path"; then
-    die "render failed: unresolved slot markers remain in output"
-  fi
-}
-
-render_op_leaf() {
-  local out_path="$1"
-  local template_path="$2"
-  local trace_id="$3"
-  local decision_id="$4"
-  local packet_id="$5"
-  local created_at="$6"
-  local authorized_by="$7"
-  local status_value="$8"
-  local stripped_template
-
-  stripped_template="$(make_tmp_file)"
-  strip_template_frontmatter "$template_path" > "$stripped_template"
-
-  awk \
-    -v trace_id="$trace_id" \
-    -v decision_id="$decision_id" \
-    -v packet_id="$packet_id" \
-    -v created_at="$created_at" \
-    -v authorized_by="$authorized_by" \
-    -v request_context="Populate during execution." \
-    -v scope_boundary="Populate during execution." \
-    -v approval_text="Populate during execution." \
-    -v status_value="$status_value" '
-      {
-        line=$0
-
-        gsub(/\{\{TRACE_ID\}\}/, trace_id, line)
-        gsub(/\{\{DECISION_ID\}\}/, decision_id, line)
-        gsub(/\{\{PACKET_ID\}\}/, packet_id, line)
-        gsub(/\{\{CREATED_AT\}\}/, created_at, line)
-        gsub(/\{\{AUTHORIZED_BY\}\}/, authorized_by, line)
-        gsub(/\{\{REQUEST_CONTEXT\}\}/, request_context, line)
-        gsub(/\{\{SCOPE_BOUNDARY\}\}/, scope_boundary, line)
-        gsub(/\{\{APPROVAL_TEXT\}\}/, approval_text, line)
-        gsub(/\{\{STATUS\}\}/, status_value, line)
-
-        print line
-      }
-    ' "$stripped_template" > "$out_path"
-
-  if grep -Eq '\{\{[A-Z0-9_]+\}\}' "$out_path"; then
-    die "render failed: unresolved slot markers remain in output"
-  fi
-}
-
-update_ror_pointer() {
-  local rel_path="$1"
-  printf '%s\n' "$rel_path" > "$ROR_POINTER_PATH"
+# Publish a finished temporary file at its final path with one rename. The
+# file first takes the mode an ordinary new file would have (mktemp gives
+# 0600). -T refuses a directory at the final path instead of moving into it.
+publish_file() {
+  local staged_path="$1"
+  local final_path="$2"
+  chmod "$(printf '%04o' "$(( 0666 & ~0$(umask) ))")" "$staged_path" \
+    && mv -fT -- "$staged_path" "$final_path"
 }
 
 create_decision() {
@@ -331,6 +222,8 @@ create_decision() {
   local decision_type_input=""
   local status_value=""
   local out_arg=""
+  local cbc_tool_path=""
+  local cbc_decision_text=""
 
   local arg
   for arg in "$@"; do
@@ -346,6 +239,12 @@ create_decision() {
         ;;
       --out=*)
         out_arg="${arg#--out=}"
+        ;;
+      --tool=*)
+        cbc_tool_path="${arg#--tool=}"
+        ;;
+      --decision=*)
+        cbc_decision_text="${arg#--decision=}"
         ;;
       -h|--help)
         usage
@@ -374,6 +273,17 @@ create_decision() {
   else
     # Legacy compatibility: non-taxonomy --type values become exec slug input
     leaf_type="exec"
+  fi
+
+  if [[ "$leaf_type" == "cbc" ]]; then
+    [[ -n "$(trim "$cbc_tool_path")" ]] || die "cbc requires --tool with the reviewed tool"
+    [[ -n "$(trim "$cbc_decision_text")" ]] || die "cbc requires --decision with the actual decision"
+    cbc_value_is_single_line "$cbc_tool_path" \
+      || die "cbc --tool must be one line without control characters"
+    cbc_value_is_single_line "$cbc_decision_text" \
+      || die "cbc --decision must be one line without control characters"
+  elif [[ -n "$cbc_tool_path" || -n "$cbc_decision_text" ]]; then
+    die "--tool and --decision require --type=cbc"
   fi
 
   local decision_type_slug
@@ -413,51 +323,59 @@ create_decision() {
   created_at="$(utc_now)"
   trace_id="${STELA_TRACE_ID:-stela-$(date -u '+%Y%m%dT%H%M%SZ')-$(short_hash "${dp_id}-${decision_id}-${leaf_type}")}"
 
+  local pending="Populate during execution."
+  local -a slots=(
+    "TRACE_ID=${trace_id}"
+    "DECISION_ID=${decision_id}"
+    "PACKET_ID=${dp_id}"
+    "CREATED_AT=${created_at}"
+    "AUTHORIZED_BY=Operator"
+    "STATUS=${status_value}"
+  )
   case "$leaf_type" in
     cbc)
-      render_cbc_leaf \
-        "$output_path" \
-        "$template_path" \
-        "$trace_id" \
-        "$decision_id" \
-        "$dp_id" \
-        "$created_at" \
-        "Operator" \
-        "ops/bin/decision, tools/lint/integrity.sh" \
-        "Proceed with integrity-lint CbC preflight enforcement for DP-OPS-0139." \
-        "$status_value"
+      slots+=(
+        "TOOL_PATH=${cbc_tool_path}" "VERDICT=${cbc_decision_text}"
+        "Q1_ANSWER=${pending}" "Q2_ANSWER=${pending}" "Q3_ANSWER=${pending}"
+        "Q4_SCORE=${pending}" "Q4_RATIONALE=${pending}" "Q5_ANSWER=${pending}"
+      )
       ;;
     op)
-      render_op_leaf \
-        "$output_path" \
-        "$template_path" \
-        "$trace_id" \
-        "$decision_id" \
-        "$dp_id" \
-        "$created_at" \
-        "Operator" \
-        "$status_value"
+      slots+=("REQUEST_CONTEXT=${pending}" "SCOPE_BOUNDARY=${pending}" "APPROVAL_TEXT=${pending}")
       ;;
     exec|*)
-      render_decision_leaf \
-        "$output_path" \
-        "$template_path" \
-        "$trace_id" \
-        "$decision_id" \
-        "$dp_id" \
-        "$decision_type_slug" \
-        "$created_at" \
-        "Operator" \
-        "Populate during execution." \
-        "Populate during execution." \
-        "Populate during execution." \
-        "- Populate during execution." \
-        "$status_value"
+      slots+=(
+        "DECISION_TYPE=${decision_type_slug}" "CONTEXT=${pending}" "DECISION=${pending}"
+        "CONSEQUENCE=${pending}" "POINTER=- ${pending}"
+      )
       ;;
   esac
 
-  # Update RoR.md pointer to this leaf
-  update_ror_pointer "$output_rel"
+  # Stage beside each final path, so that each publication is one rename on
+  # one filesystem. Nothing final exists until the render has succeeded.
+  local leaf_tmp
+  local pointer_tmp
+  local leaf_existed=0
+  make_owned_tmp "$(dirname "$output_path")/.decision-leaf.XXXXXX"
+  leaf_tmp="$OWNED_TMP"
+  render_leaf "$leaf_tmp" "$template_path" "${slots[@]}" \
+    || die "render failed: no decision leaf was written and RoR.md is unchanged"
+  make_owned_tmp "${REPO_ROOT}/.RoR-pointer.XXXXXX"
+  pointer_tmp="$OWNED_TMP"
+  printf '%s\n' "$output_rel" > "$pointer_tmp"
+
+  if [[ -e "$output_path" ]]; then
+    leaf_existed=1
+  fi
+  publish_file "$leaf_tmp" "$output_path" \
+    || die "publication failed: no decision leaf was written and RoR.md is unchanged"
+  if ! publish_file "$pointer_tmp" "$ROR_POINTER_PATH"; then
+    if (( leaf_existed )); then
+      die "publication failed: RoR.md is unchanged and the existing leaf replacement remains"
+    fi
+    rm -f -- "$output_path"
+    die "publication failed: RoR.md is unchanged and the new leaf was withdrawn"
+  fi
 
   printf 'Wrote: %s\n' "$output_rel"
   printf 'Updated: RoR.md -> %s\n' "$output_rel"

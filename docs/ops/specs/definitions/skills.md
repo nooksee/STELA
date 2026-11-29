@@ -20,6 +20,8 @@ Allowed head values:
 - Candidate emission (`ops/lib/scripts/skill.sh harvest`): render template, emit leaf, advance `candidate:`.
 - Promotion emission (`ops/lib/scripts/skill.sh promote`): promote canon skill, update registry, emit leaf, advance `promotion:`.
 
+The candidate head records a proposal; it does not mark the skill as promoted. The promotion head records the separate promotion step. A reader can follow either chain without treating a newer candidate as a replacement for the last promoted definition. The registry and body contract below describe what promotion publishes.
+
 ## Canon Skill Body Contract Baseline
 Canon skill files under `opt/_factory/skills/` must contain:
 - `## Provenance`

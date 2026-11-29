@@ -1,7 +1,10 @@
+<!-- CCD: ff_target="operator-technical" ff_band="25-40" -->
 # Verification Manifest Spec
 
 ## Purpose
 `ops/etc/verification.manifest` is the lane-policy source for `tools/verify.sh` and certify replay routing.
+
+Read the selected mode before interpreting a verification result. The same lane registry serves full verification, hosted gates and certification replay, but the selected lanes differ. A passing bounded run does not claim that every lane in the full mode ran.
 
 ## Required Scalars
 - `verification_manifest_version`

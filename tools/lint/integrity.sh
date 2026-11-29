@@ -320,7 +320,7 @@ path_is_deleted_tracked_in_active_diff() {
 missing_packet_scope=()
 missing_persistent_policy=()
 for path in "${!observed[@]}"; do
-  if path_is_generated_surface_owned "$path"; then
+  if path_is_generated_surface_owned "$path" || path_is_current_run_compile_leaf "$path"; then
     continue
   fi
   if ! packet_scope_path_is_authorized "$path" "$scope_mode" packet_scoped; then
@@ -413,7 +413,7 @@ if [[ "$cbc_applicable" -eq 1 ]]; then
     {
       echo "FAIL: CbC preflight is applicable but no cbc decision leaf entry or pattern"
       echo "  (archives/decisions/*-cbc-*) found in the allowlist."
-      echo "  Run: ./ops/bin/decision create --dp=<DP-ID> --type=cbc --status=accepted --out=auto"
+      echo "  Run: ./ops/bin/decision create --dp=<DP-ID> --type=cbc --tool=<reviewed-path> --decision=<actual-decision> --status=accepted --out=auto"
       echo "  Then add the generated leaf path to storage/dp/active/allowlist.txt."
     } >&2
     exit 1

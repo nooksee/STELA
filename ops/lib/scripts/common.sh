@@ -431,3 +431,19 @@ EOF
 
   printf '%s\n' "$leaf_rel" > "$head_path" 2>/dev/null || true
 }
+
+# Only untracked canonical compile leaves carrying the current HEAD are generated scope.
+path_is_current_run_compile_leaf() {
+  local path="$1"
+  local normalized
+  normalized="$(normalize_path_token "$path")"
+  [[ "$normalized" =~ ^archives/manifests/compile-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}-([0-9a-f]{7,})\.md$ ]] || return 1
+  local leaf_hash="${BASH_REMATCH[1]}"
+  local head_hash
+  head_hash="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || true)"
+  [[ -n "$head_hash" && "$head_hash" == "$leaf_hash"* ]] || return 1
+  if git -C "$REPO_ROOT" ls-files --error-unmatch -- "$normalized" >/dev/null 2>&1; then
+    return 1
+  fi
+  return 0
+}

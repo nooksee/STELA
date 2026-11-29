@@ -1,7 +1,10 @@
+<!-- CCD: ff_target="operator-technical" ff_band="25-40" -->
 # Retention Manifest Spec
 
 ## Purpose
 `ops/etc/retention.manifest` is the runtime delete and reporting policy source for `ops/bin/prune`.
+
+Read this policy before choosing a prune phase. A report describes the current pressure; it does not perform the proposed removal. The apply token belongs to the destructive path, while critical patterns and the denylist protect files from automatic removal. A disposable classification alone does not override those guards.
 
 ## Required Scalars
 - `default_phase`

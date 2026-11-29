@@ -397,43 +397,57 @@ run_doctrine_self_test() {
 }
 
 show_curriculum() {
-  say "Curriculum mode: guided startup and closeout sequences."
+  say "Curriculum mode: operator planning, assigned execution and closeout."
 
   cat <<EOF_CURRICULUM
-${bold}Startup Sequence${reset}
-1. Open freshness snapshot:
-   ${green}./ops/bin/open --out=auto --dp="DP-OPS-XXXX"${reset}
-2. Capture Ops state:
-   ${green}./ops/bin/dump --scope=core --format=chatgpt --out=auto --bundle${reset}
-3. Run dispatch preflight gates before edits:
-   ${green}bash tools/lint/dp.sh --test${reset}
+${bold}Before Starting${reset}
+- Examples below are instructions for an authorized task, not actions run by help.
+- Read canon in order: PoT.md -> SoP.md -> PoW.md -> TASK.md -> docs/MAP.md.
+- Resolve pointer heads; confirm the assigned packet and actor. A branch name is not an active packet.
+- Procedure details and stopping conditions: docs/MANUAL.md; same-name binary specs: docs/ops/specs/binaries/.
+
+${bold}Topic to Validated Intake (Operator, Analyst, Architect)${reset}
+1. Operator writes the current topic to storage/handoff/TOPIC.md.
+2. Operator prepares planning transport:
+   ${green}./ops/bin/bundle --profile=planning --out=auto${reset}
+   Deliver the emitted bundle to the Analyst; place the settled PLAN at storage/handoff/PLAN.md.
+3. Operator prepares draft transport:
+   ${green}./ops/bin/bundle --profile=draft --out=auto${reset}
+   Deliver DRAFT-*.txt to the Architect; save the completed scaffold output to storage/dp/intake/DP.md.
+4. Validate intake before dispatch:
+   ${green}bash tools/lint/dp.sh storage/dp/intake/DP.md${reset}
+   Stop on refusal or unresolved scope. Intake alone is not execution authority.
+   Bundles may refresh OPEN and write artifacts; packet-start OPEN retains freshness authority.
+
+${bold}Assigned Contractor: Execution to Independent Audit${reset}
+1. Follow the packet Freshness and Preflight gates before editing; capture the work-branch preflight outputs.
    ${green}bash tools/lint/dp.sh TASK.md${reset}
    ${green}bash tools/lint/task.sh${reset}
-4. Load canon in order:
-   ${green}PoT.md -> SoP.md -> TASK.md -> docs/MAP.md -> docs/MANUAL.md -> ops/lib/manifests/CONTEXT.md${reset}
-5. Execute DP Section 3 in order and keep freeze discipline.
-
-${bold}Closeout Sequence${reset}
-1. Verify:
-   ${green}./tools/verify.sh${reset}
-   ${green}bash tools/lint/truth.sh${reset}
-   ${green}bash tools/lint/style.sh${reset}
-   ${green}bash tools/lint/dp.sh TASK.md${reset}
+2. Execute only the authorized scope. Maintain storage/handoff/CLOSING.md from the canonical closing template.
+   Author SoP.md and PoW.md entries before certify as docs/MANUAL.md requires; declare those authored heads in the Changelog.
+   Stop on a blocker; report ADDENDUM REQUIRED to the Operator. The Worker does not author an addendum.
+3. Run required verification and the pre-certify scope check:
+   ${green}./ops/bin/allowlist${reset}
+   Review the packet, required checks and narrative before certification; the restored certify has no --dry-run mode.
+4. After validation, use the real packet id:
+   ${green}./ops/bin/certify --dp=DP-OPS-XXXX --out=auto${reset}
+   Certify replays receipts, generates RESULTS and archive leaves, and rewrites SoP/PoW/TASK heads to pointers.
+   Do not hand-fabricate RESULTS. Failure may leave partial outputs: stop and follow Manual recovery for the observed phase.
+5. Validate generated RESULTS, then prepare audit transport:
    ${green}bash tools/lint/results.sh storage/handoff/RESULTS.md${reset}
-2. Record proof and history:
-   - Update RESULTS receipts.
-   - Append SoP history entry.
-   - Append PoW proof entry with RESULTS, OPEN, and DUMP pointers.
-3. Refresh navigation bundles when applicable:
-   ${green}./ops/bin/map${reset}
-   ${green}./ops/bin/llms --out-dir="$(pwd)"${reset}
-4. Prune last:
-   ${green}./ops/bin/prune --scrub${reset}
+   ${green}./ops/bin/bundle --profile=audit --out=auto${reset}
+   Deliver AUDIT-*.txt to the independent Auditor; wait for the actual verdict. Bundle creation is not delivery or PASS.
+6. After audit PASS, the Operator commits, pushes, opens the PR per CLOSING, waits for every required gate,
+   and merges under PoT sections 4.1 and 6. Inspect the resulting branch, upstream and residue before choosing any pull; no pull is run by help.
+
+${bold}Cleanup Is a Separate Decision${reset}
+- Retain needed proof before cleanup. Read docs/ops/specs/binaries/prune.md and docs/MANUAL.md before any prune action.
+- prune --scrub removes disposable var/tmp work, including saved preparation scratch. It is not a harmless routine final step.
+- Local hook activation changes clone configuration; inspect docs/ops/specs/binaries/hooks.md before using hooks.
 
 ${bold}Routing References${reset}
-- Dispatch contract: ${cyan}TASK.md${reset}
-- Closeout doctrine: ${cyan}docs/MANUAL.md${reset}
-- Wayfinding map: ${cyan}docs/MAP.md${reset}
+- Contract: TASK.md (resolve its pointer); mechanics: docs/MANUAL.md; terrain: docs/MAP.md.
+- Complete catalogues: docs/ops/registry/binaries.md and docs/ops/registry/scripts.md.
 EOF_CURRICULUM
 }
 
@@ -441,44 +455,45 @@ show_menu() {
   say "Processing help request."
   cat <<EOF_MENU
 ${bold}Stela Help${reset}
-${dim}CLI wayfinding surface aligned with docs/MAP.md.${reset}
+${dim}Command wayfinding; procedures and authority remain in docs/MANUAL.md and PoT.md.${reset}
 
 ${bold}Shipping Spine${reset}
-  ${dim}TOPIC.md -> PLAN.md -> DP.md -> execution -> RESULTS + CLOSING -> audit bundle -> merge${reset}
+  ${dim}TOPIC -> PLAN -> validated DP intake -> authorized execution -> certify -> RESULTS + CLOSING -> independent audit -> PR/gates/merge${reset}
 
-${bold}Command Index${reset}
-  ${cyan}open${reset}       Session freshness and trace anchor (STELA_TRACE_ID required by certify).
-  ${cyan}draft${reset}      Local DP generator (template render); standard operator draft path is ${cyan}bundle --profile=draft${reset}.
-  ${cyan}dump${reset}       Platform context capture (use --selection=dp+allowlist for CDD; --scope=core for operator audit).
-  ${cyan}bundle${reset}     Delivery transport for planning, draft, audit, project, and addenda profiles.
-  ${cyan}certify${reset}    Generate RESULTS receipt, emit SoP/PoW/TASK archive leaves, move DP to processed.
-  ${cyan}addendum${reset}   Issuance tool for operator/supervisor-authorized addendum artifacts.
-  ${cyan}context${reset}    Context archive assembly.
-  ${cyan}map${reset}        Refresh MAP auto-generated index block.
-  ${cyan}llms${reset}       Refresh llms root bundles from One Truth manifests.
-  ${cyan}prune${reset}      Ledger retention and storage hygiene.
-  ${cyan}project${reset}    Project and task status helpers.
-  ${cyan}help${reset}       Wayfinding, doctrine, curriculum, and docs search.
+${bold}Quick Command Menu (selected entry points)${reset}
+  ${cyan}open${reset}       Session freshness and trace anchor; writes OPEN artifacts.
+  ${cyan}draft${reset}      Local DP generator; standard operator draft transport is bundle --profile=draft.
+  ${cyan}dump${reset}       Context export; read its spec for selection and output effects.
+  ${cyan}bundle${reset}     Planning, draft, audit and secondary-lane transport; may refresh OPEN.
+  ${cyan}certify${reset}    Replay receipts, generate RESULTS and archive leaves, update surface pointers.
+  ${cyan}addendum${reset}   Operator/supervisor issuance; never Worker-authored scope.
+  ${cyan}allowlist${reset}  Pre-certify packet and persistent-policy scope check.
+  ${cyan}context${reset}    Session context stream; see the same-name spec.
+  ${cyan}map${reset}        Rewrite the MAP generated navigation block.
+  ${cyan}llms${reset}       Compile and refresh generated read-in bundles.
+  ${cyan}hooks${reset}      Local hooks configuration; inspect its spec before activation.
+  ${cyan}trace${reset}      Read-only telemetry inspection; telemetry is not certification proof.
+  ${cyan}prune${reset}      Policy-bound cleanup; --scrub deletes disposable scratch.
+  ${cyan}help${reset}       Wayfinding, doctrine, curriculum and specs-first term search.
+
+${bold}Complete Catalogues${reset}
+  Binaries: docs/ops/registry/binaries.md
+  Scripts:  docs/ops/registry/scripts.md
+  Specs:    docs/ops/specs/binaries/<command>.md and docs/ops/specs/scripts/<script>.md
 
 ${bold}Help Modes${reset}
   ${cyan}specs${reset}       Recursive spec index grouped by category.
-  ${cyan}doctrine${reset}    PoT-based constitutional guidance.
-  ${cyan}curriculum${reset}  Guided startup and closeout sequence.
+  ${cyan}doctrine${reset}    PoT-derived constitutional guidance and read order.
+  ${cyan}curriculum${reset}  Actors, inputs, side effects and stops across the shipping chain.
   ${cyan}<term>${reset}      Specs-first docs search.
 
-${bold}Quick Start (Main Spine)${reset}
-  1) Read constitution and active contract: ${green}PoT.md${reset}, ${green}TASK.md${reset}
-  2) Open session: ${green}./ops/bin/open --out=auto${reset}
-  3) Draft: ${green}./ops/bin/bundle --profile=draft --out=auto${reset} (Architect completes scaffold; save DP to ${green}storage/dp/intake/DP.md${reset}; lint before dispatch)
-  4) Run preflight gates: ${green}bash tools/lint/dp.sh --test${reset}, ${green}bash tools/lint/dp.sh TASK.md${reset}, ${green}bash tools/lint/task.sh${reset}
-  5) Execute DP. Certify: ${green}./ops/bin/certify --dp=DP-OPS-XXXX --out=auto${reset}
-  6) Audit: ${green}./ops/bin/bundle --profile=audit --out=auto${reset}
-  7) Operator: commit, PR, merge per CLOSING sidecar.
-
-${bold}Wayfinding${reset}
-  MAP analogue: ${green}./ops/bin/help${reset}
-  Spec index:   ${green}./ops/bin/help specs${reset}
-  Full spine:   ${green}docs/MAP.md§5${reset}, ${green}docs/MANUAL.md§0${reset}
+${bold}Quick Start (Read Before Running)${reset}
+  1) Find the command and same-name spec in the registries above.
+  2) Read ${green}./ops/bin/help doctrine${reset}; resolve canon pointers and confirm the assigned task.
+  3) For topic-to-PLAN-to-DP intake, follow ${green}docs/MANUAL.md${reset} Analyst Workflow and Draft Workflow.
+  4) For authorized execution and closeout, read ${green}./ops/bin/help curriculum${reset} and the Manual Closeout Cycle.
+  5) The Operator owns commit, push, PR, required gates and merge; the Auditor independently reviews.
+  Help displays instructions; it does not run them. Help itself emits normal start/finish telemetry.
 EOF_MENU
 }
 
@@ -506,6 +521,8 @@ case "${1:-}" in
     show_doctrine
     ;;
   --test)
+    # Exact-label assertions must not depend on terminal color support.
+    bold="" dim="" green="" cyan="" reset=""
     run_doctrine_self_test
     ;;
   curriculum)

@@ -18,6 +18,7 @@
    - `SoP.md` pointer head plus its pointed leaf
    - `TASK.md` pointer head plus its pointed leaf
    This is an exact-current-head exception, not a wildcard allowance for arbitrary archive edits.
+   An untracked canonical `archives/manifests/compile-YYYY-MM-DDTHHMMSS-<hash>.md` leaf whose hash is a prefix of current `HEAD` is also current-run generated output. A staged/tracked leaf, another HEAD, or a noncanonical name receives no exemption. The same helper is used by certify postflight.
 9. Emit separate failure lists for missing packet scope and missing persistent policy; otherwise report mode and path counts.
 10. Extract the CbC Design Discipline Preflight slot content from the resolved TASK surface. Parse the first non-empty line after the two fixed boilerplate lines (`Required when...` and `For non-tooling DPs:`).
 11. Treat preflight as applicable when the first non-empty slot line does not begin with `Not applicable`. When no slot content is found, treat as not applicable.
@@ -34,7 +35,7 @@
 ~~~
 FAIL: CbC preflight is applicable but no cbc decision leaf entry or pattern
   (archives/decisions/*-cbc-*) found in the allowlist.
-  Run: ./ops/bin/decision create --dp=<DP-ID> --type=cbc --status=accepted --out=auto
+  Run: ./ops/bin/decision create --dp=<DP-ID> --type=cbc --tool=<reviewed-path> --decision=<actual-decision> --status=accepted --out=auto
   Then add the generated leaf path to storage/dp/active/allowlist.txt.
 ~~~
 
