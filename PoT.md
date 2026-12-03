@@ -63,10 +63,11 @@ Law: PoT is the sole authority across all scopes. No parallel jurisdictions exis
 Hard constraints are: PoT.md, SoP.md, TASK.md, ops/lib/manifests/CONTEXT.md, docs/MANUAL.md, and docs/MAP.md.
 
 ### 4.1 Staffing Protocol
-- Operator (Human): Owns final decisions, approvals, and secrets. Performs all commits, pushes, and merges.
+- Operator (Human): Owns final decisions, approvals, and secrets.
+- Registrar (AI): Performs all Git operations for authorized work.
 - Integrator (Lead AI): Maintains governance, structural integrity, and auditing. Generates Dispatch Packets and detects system drift.
 - Contractor (Guest AI): Executes the defined packet scope, implements changes, runs required checks, and reports results within the provided contract.
-- Auditor (Independent AI): Reviews completed work and generated evidence against the Dispatch Packet, reports PASS or FAIL with exact boundary conditions. Authors none of the work reviewed. Only the Operator overrides a FAIL.
+- Auditor (Independent AI): Checks completed work and evidence against the Dispatch Packet. Reports PASS or FAIL with limits. Authors none of the work reviewed. Only the Operator overrides a FAIL.
 
 ### 4.2 Behavioral Logic Standard
 - No contractions across any scope, including projects.
