@@ -30,7 +30,7 @@ Audit dump generation is owned by `./ops/bin/bundle --profile=audit --out=auto`.
 5.  **Review:** Verify `RECEIPT` (Proofs) vs `TASK.md` requirements.
 6.  **Certify:** `./ops/bin/certify --dp=DP-OPS-XXXX --out=auto` (generates RESULTS, emits SoP/PoW/TASK archive leaves, keeps base packet authority on the TASK leaf chain, and emits addendum lineage under `archives/surfaces/` only when an addendum is being certified).
 7.  **Audit:** `./ops/bin/bundle --profile=audit --out=auto` then deliver the bundle to the Auditor for review.
-8.  **Merge:** Operator commits on work branch, opens PR per CLOSING sidecar, merges to main.
+8.  **Merge:** The Registrar commits approved work on the work branch, opens PR per CLOSING sidecar, merges to main.
 
 **Dispatch Contract Notes:**
 - The DP Preflight Gate runs after the Freshness Gate and before any edits.
@@ -103,7 +103,7 @@ schema. If that template is absent, the Worker stops and requests it from the
 Operator before proceeding. Absence of the closing sidecar is a certify hard-fail;
 it is not a recoverable warning.
 
-Finalization protocol order is strict: Verify -> Generate Results -> Generate Audit Bundle -> COMMIT (Operator Only) -> Prune.
+Finalization protocol order is strict: Verify -> Generate Results -> Generate Audit Bundle -> COMMIT (Registrar) -> Prune.
 Mandatory Closing Sidecar schema is defined in `TASK.md` Section 3.5.1.
 Only the current six-label closing sidecar schema is accepted; `ops/bin/certify` is the schema authority; `tools/lint/style.sh` enforces that schema. The current label set is SSOT in `ops/lib/manifests/CLOSING.md` (Section 1), and `ops/src/surfaces/closing.md.tpl` includes that section.
 Closeout label update procedure (future packets): edit `ops/lib/manifests/CLOSING.md` first, then validate and update every consumer that derives or validates the closing schema (`ops/src/surfaces/closing.md.tpl`, `ops/bin/certify`, `tools/lint/style.sh`, `tools/lint/results.sh`, and any coupled TASK lint logic), then rerun the full verify/certify closeout gates.
@@ -365,7 +365,7 @@ Ensure the RESULTS receipt uses RUN or NOT RUN status per verification command, 
 ~~~
 
 Generate Audit Bundle
-Run after Log to produce the audit package before the operator commit:
+Run after Log to produce the audit package before the Registrar commits:
 ~~~bash
 ./ops/bin/bundle --profile=audit --out=auto
 ~~~
